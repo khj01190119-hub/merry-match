@@ -133,9 +133,8 @@ hobbies: data.get("hobby"),
 introduction: data.get("intro"),
 ideal_type: data.get("ideal"),
 instagram: data.get("instagram"),
-privacy_consent: form.elements.privacy.checked,
-matching_consent: form.elements.matching.checked
-};
+privacy_consent: data.has("privacy"),
+matching_consent: data.has("matching")
 
 const button = form.querySelector('button[type="submit"]');
 const result = document.getElementById("result");
