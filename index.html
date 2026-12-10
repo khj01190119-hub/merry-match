@@ -96,11 +96,11 @@ footer{text-align:center;background:#a93240;color:white;padding:25px;font-size:1
     <input name="instagram" required maxlength="30" placeholder="@instagram">
 
     <label class="check">
-      <input type="checkbox" required>
+      <input type="checkbox" name="privacy" required>
       개인정보 수집 및 이용 안내를 확인했습니다.
     </label>
     <label class="check">
-      <input type="checkbox" required>
+      <input type="checkbox" name="matching" required>
       매칭 성사 시 상대방에게 인스타그램 아이디를 공개하는 데 동의합니다.
     </label>
 
@@ -114,11 +114,56 @@ footer{text-align:center;background:#a93240;color:white;padding:25px;font-size:1
   새로운 인연을 응원합니다 ♥
 </footer>
 
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-document.getElementById("applyForm").addEventListener("submit",function(e){
+const supabaseClient = window.supabase.createClient(
+  "https://uygnyvdrykgbdhzispkm.supabase.co",
+  "여기에_게시_가능한_API_키"
+);
+
+document.getElementById("applyForm").addEventListener("submit", async function(e) {
   e.preventDefault();
-  document.getElementById("result").style.display="block";
-  document.getElementById("result").scrollIntoView({behavior:"smooth"});
+
+  const form = e.target;
+  const data = new FormData(form);
+
+  const application = {
+    nickname: data.get("nickname"),
+    age: Number(data.get("age")),
+    gender: data.get("gender"),
+    region: data.get("region"),
+    hobbies: data.get("hobby"),
+    introduction: data.get("intro"),
+    ideal_type: data.get("ideal"),
+    instagram: data.get("instagram"),
+    privacy_consent: form.elements.privacy.checked,
+    matching_consent: form.elements.matching.checked
+  };
+
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  button.textContent = "접수 중...";
+
+  const { error } = await supabaseClient
+    .from("applications")
+    .insert([application]);
+
+  if (error) {
+    alert("신청 실패: " + error.message);
+    button.disabled = false;
+    button.textContent = "신청서 미리보기 🎄";
+    return;
+  }
+
+  const result = document.getElementById("result");
+  result.textContent = "🎉 신청이 정상적으로 접수됐어요!";
+  result.style.display = "block";
+  result.scrollIntoView({ behavior: "smooth" });
+
+  form.reset();
+  button.disabled = false;
+  button.textContent = "신청서 미리보기 🎄";
 });
 </script>
 </body>
