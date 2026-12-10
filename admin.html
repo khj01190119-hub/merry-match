@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MERRY MATCH ADMIN</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff8ef;color:#493b35;font-family:Arial,sans-serif}
+header{background:#a93240;color:white;text-align:center;padding:25px}
+main{max-width:750px;margin:35px auto;padding:20px}
+.card{background:white;padding:24px;border-radius:16px;margin-bottom:20px;box-shadow:0 4px 20px #0000000c}
+h2{text-align:center;color:#a93240}
+input{width:100%;padding:13px;margin:8px 0;border:1px solid #ddd;border-radius:9px}
+button{background:#286b49;color:white;border:0;padding:13px 20px;border-radius:9px;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.5}
+.secondary{background:#a93240}
+.applicant{border:1px solid #eee;padding:16px;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}
+.muted{color:#777;font-size:13px}
+#dashboard{display:none}
+#status{white-space:pre-wrap;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>🎄 MERRY MATCH ADMIN</h1>
+<p>관리자 전용 페이지</p>
+</header>
+
+<main>
+<section class="card" id="login">
+<h2>관리자 로그인 🔐</h2>
+<input id="email" type="email" placeholder="관리자 이메일">
+<input id="password" type="password" placeholder="비밀번호">
+<button id="loginBtn">로그인</button>
+<div id="status" class="muted"></div>
+</section>
+
+<section id="dashboard">
+<div class="card">
+<h2>신청자 관리</h2>
+<p id="count" class="muted">신청자 확인 중...</p>
+<button id="refreshBtn">목록 새로고침</button>
+<button id="logoutBtn" class="secondary">로그아웃</button>
+</div>
+<div id="applications"></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db = window.supabase.createClient(
+"https://uygnyvdrykgbdhzispkm.supabase.co",
+"sb_publishable_1fjS2wj-75dyzIU2l2NK-Q_ASfeuOK2"
+);
+
+const loginBox = document.getElementById("login");
+const dashboard = document.getElementById("dashboard");
+const statusBox = document.getElementById("status");
+const list = document.getElementById("applications");
+
+function showStatus(message) {
+  statusBox.textContent = message;
+}
+
+function addText(parent, tag, value, className) {
+  const el = document.createElement(tag);
+  el.textContent = value ?? "";
+  if (className) el.className = className;
+  parent.appendChild(el);
+}
+
+async function loadApplications() {
+  list.replaceChildren();
+  document.getElementById("count").textContent = "신청자 불러오는 중...";
+
+  const { data, error } = await db
+    .from("applications")
+    .select("id, created_at, nickname, age, gender, region, hobbies, introduction, ideal_type, instagram")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    document.getElementById("count").textContent = "신청자 조회 실패";
+    addText(list, "p", error.message, "muted");
+    return;
+  }
+
+  document.getElementById("count").textContent =
+    "총 " + data.length + "명의 신청자";
+
+  if (data.length === 0) {
+    addText(list, "p", "아직 신청자가 없습니다.");
+    return;
+  }
+
+  data.forEach(person => {
+    const card = document.createElement("article");
+    card.className = "applicant";
+
+    addText(card, "h3", (person.nickname || "닉네임 없음") +
+      " · " + person.age + "세");
+    addText(card, "p", "성별: " + (person.gender || ""));
+    addText(card, "p", "지역: " + (person.region || ""));
+    addText(card, "p", "취미: " + (person.hobbies || ""));
+    addText(card, "p", "자기소개: " + (person.introduction || ""));
+    addText(card, "p", "이상형: " + (person.ideal_type || ""));
+    addText(card, "p", "인스타그램: " + (person.instagram || ""));
+    addText(card, "p", "신청일: " +
+      (person.created_at ? new Date(person.created_at).toLocaleString("ko-KR") : ""),
+      "muted");
+
+    list.appendChild(card);
+  });
+}
+
+document.getElementById("loginBtn").addEventListener("click", async () => {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    showStatus("이메일과 비밀번호를 입력해 주세요.");
+    return;
+  }
+
+  const button = document.getElementById("loginBtn");
+  button.disabled = true;
+  showStatus("로그인 중...");
+
+  try {
+    const { error } = await db.auth.signInWithPassword({ email, password });
+
+    if (error) throw error;
+
+    loginBox.style.display = "none";
+    dashboard.style.display = "block";
+    await loadApplications();
+  } catch (error) {
+    showStatus("로그인 실패: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("refreshBtn").addEventListener("click", loadApplications);
+
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  await db.auth.signOut();
+  dashboard.style.display = "none";
+  loginBox.style.display = "block";
+  document.getElementById("password").value = "";
+  showStatus("로그아웃되었습니다.");
+});
+</script>
+</body>
+</html>
